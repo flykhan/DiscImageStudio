@@ -6,7 +6,7 @@ using DiscImageStudio.Services;
 
 namespace DiscImageStudio;
 
-internal static class ConsoleModuleRunner
+internal static partial class ConsoleModuleRunner
 {
     internal static DiscModuleCatalog Catalog { get; } = new(
         [new CdDiscModule(), new DvdDiscModule(), new BluRayDiscModule(BluRayImageLoader.Load)]);

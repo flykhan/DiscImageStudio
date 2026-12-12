@@ -17,5 +17,6 @@
     <ProjectReference Include="../DiscImageStudio.BluRay/DiscImageStudio.BluRay.csproj" />
     <Compile Include="../Shared/BluRayImageLoader.cs" Link="Services/BluRayImageLoader.cs" />
     <Compile Include="../Shared/ConsoleModuleRunner.cs" Link="ConsoleModuleRunner.cs" />
+    <Compile Include="../Shared/ConsoleModuleRunner.Meta.cs" Link="ConsoleModuleRunner.Meta.cs" />
   </ItemGroup>
 </Project>

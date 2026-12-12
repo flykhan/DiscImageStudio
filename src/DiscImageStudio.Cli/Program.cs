@@ -6,17 +6,15 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
-        if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
+        if (args.Length == 0 || (args.Length == 1 && args[0] is "--help" or "-h" or "help"))
         {
-            Console.WriteLine("Disc Image Studio | experimental Linux and macOS CLI for offline CD, DVD and Blu-ray image generation");
-            Console.WriteLine("Usage: disc-image-studio COMMAND [OPTIONS]");
-            foreach (IOpticalDiscModule module in ConsoleModuleRunner.Catalog.Modules)
-            {
-                Console.WriteLine($"\n{module.Descriptor.DisplayName}");
-                foreach (DiscCommandDescriptor command in module.Descriptor.Commands)
-                    Console.WriteLine($"  {command.Name,-20} {command.Description}");
-            }
+            ConsoleModuleRunner.WriteGlobalUsage(Console.Out);
             return 0;
+        }
+
+        if (ConsoleModuleRunner.TryHandleMetaArguments(args, Console.Out, Console.Error) is int metaExit)
+        {
+            return metaExit;
         }
 
         try

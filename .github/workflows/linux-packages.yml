@@ -1,0 +1,89 @@
+name: linux-packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - packaging/linux/**
+      - Directory.Build.props
+  pull_request:
+    paths:
+      - src/**
+      - packaging/linux/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [linux-x64, linux-arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build packages
+        run: packaging/linux/build-linux-packages.sh --arch ${{ matrix.rid }}
+      - name: Smoke test FHS tarball
+        run: |
+          VERSION=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:p' Directory.Build.props | head -1)
+          mkdir -p /tmp/fhs && tar -xzf "dist/disc-image-studio-linux-$VERSION-${{ matrix.rid }}.tar.gz" -C /tmp/fhs
+          /tmp/fhs/usr/bin/disc-image-studio version || true
+          if [ "${{ matrix.rid }}" = "linux-x64" ]; then
+            bash /tmp/fhs/install.sh --prefix "$HOME/.local" --tar "/tmp/fhs/usr"
+            "$HOME/.local/bin/disc-image-studio" help cd-generate
+            MANWIDTH=80 man -l /tmp/fhs/usr/share/man/man1/disc-image-studio.1.gz >/dev/null
+          fi
+      - name: Verify deb
+        if: matrix.rid == 'linux-x64'
+        run: |
+          VERSION=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:p' Directory.Build.props | head -1)
+          dpkg-deb -I "dist/disc-image-studio_${VERSION}-1_amd64.deb"
+          dpkg-deb -c "dist/disc-image-studio_${VERSION}-1_amd64.deb" | grep -E 'bin/(disc-image-studio|disc-burn)$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages-${{ matrix.rid }}
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/sha256sums.txt
+          if-no-files-found: error
+
+  rpm:
+    needs: packages
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, rpmbuild_arch: x86_64 }
+          - { rid: linux-arm64, rpmbuild_arch: aarch64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages-${{ matrix.rid }}
+          path: dist
+      - name: Build RPM
+        run: |
+          dnf -y install rpm-build
+          VERSION=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:p' Directory.Build.props | head -1)
+          mkdir -p rpm/_top/{BUILD,RPMS,SOURCES}
+          cp "dist/disc-image-studio-linux-$VERSION-${{ matrix.rid }}.tar.gz" rpm/_top/SOURCES/
+          rpmbuild --define "_topdir $PWD/rpm/_top" \
+                   --target ${{ matrix.rpmbuild_arch }} \
+                   --define "_sourcedir $PWD/rpm/_top/SOURCES" \
+                   -bb packaging/linux/rpm/disc-image-studio.spec
+          rpm -qp --list "$(find rpm/_top/RPMS -name 'disc-image-studio*.rpm' | head -1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-${{ matrix.rid }}
+          path: rpm/_top/RPMS/**/disc-image-studio*.rpm
+          if-no-files-found: error
