@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiscImageStudio · Linux 控制台</title>
+<style>
+:root{
+  --bg:#0d1017;--panel:#151a24;--panel2:#1b2230;--line:#28304200;--bd:#2a3448;
+  --tx:#dbe4f3;--dim:#8494ad;--acc:#4da3ff;--ok:#3ecf8e;--warn:#f5a623;--err:#ff5d5d;
+  --mono:ui-monospace,'JetBrains Mono','Cascadia Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.55 system-ui,'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--acc)}
+.badge{font:12px/1 var(--mono);color:var(--dim);background:var(--panel2);border:1px solid var(--bd);border-radius:20px;padding:5px 10px}
+.badge b{color:var(--tx);font-weight:600}
+#tools .t{margin-right:8px}
+#tools .yes{color:var(--ok)} #tools .no{color:var(--dim);text-decoration:line-through}
+#busy{display:none;color:var(--warn);font-weight:600}
+main{flex:1;display:flex;min-height:0}
+nav{width:132px;background:var(--panel);border-right:1px solid var(--bd);padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+nav button{background:none;border:0;color:var(--dim);text-align:left;padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+nav button:hover{color:var(--tx);background:var(--panel2)}
+nav button.on{background:var(--panel2);color:var(--acc);font-weight:600}
+section{flex:1;overflow:auto;padding:18px 22px;min-width:0}
+aside{width:420px;background:var(--panel);border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+aside h2{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:0;padding:12px 16px 8px}
+#jobs{flex:1;overflow:auto;padding:0 12px 12px}
+.job{background:var(--panel2);border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.job summary{cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;list-style:none}
+.job summary::-webkit-details-marker{display:none}
+.job .nm{font-family:var(--mono);font-size:13px}
+.job .st{margin-left:auto;font:11px/1 var(--mono);padding:4px 8px;border-radius:10px}
+.st.running{background:#123;color:var(--acc)} .st.done{background:#132b21;color:var(--ok)}
+.st.failed{background:#331619;color:var(--err)} .st.cancelled{background:#332a12;color:var(--warn)} .st.queued{background:#222;color:var(--dim)}
+.bar{height:3px;background:var(--bd)}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .35s}
+.bar.indet i{width:35%;animation:sl 1.1s linear infinite}
+@keyframes sl{0%{margin-left:-35%}100%{margin-left:100%}}
+.jbody{padding:8px 12px 12px;border-top:1px solid var(--bd)}
+pre.log{font:11px/1.5 var(--mono);background:#0a0d13;border-radius:6px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0;color:#a9b8d0}
+.jout{margin-top:8px} .jout img{max-width:100%;border-radius:6px;border:1px solid var(--bd)}
+.jout audio{width:100%;margin-top:4px}
+.jout a{color:var(--acc);font-family:var(--mono);font-size:12px}
+.jbtns{display:flex;gap:8px;margin-top:6px}
+h3.mod{margin:0 0 4px;font-size:18px}
+p.mdesc{margin:0 0 16px;color:var(--dim);font-size:13px}
+.cmdtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.cmdtabs button{background:var(--panel);border:1px solid var(--bd);color:var(--tx);padding:7px 13px;border-radius:8px;cursor:pointer;font-size:13px}
+.cmdtabs button.on{border-color:var(--acc);color:var(--acc);background:#12203a}
+form.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 16px;max-width:980px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+label.f .req{color:var(--err)}
+input[type=text],input[type=number],select{background:var(--panel2);border:1px solid var(--bd);color:var(--tx);border-radius:7px;padding:8px 10px;font:13px var(--mono);width:100%}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+.fieldrow{display:flex;gap:6px} .fieldrow input{flex:1}
+button.mini{background:var(--panel2);border:1px solid var(--bd);color:var(--acc);border-radius:7px;padding:8px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+button.mini:hover{border-color:var(--acc)}
+.opts .wide{grid-column:1/-1}
+.actions{grid-column:1/-1;display:flex;gap:12px;align-items:center;margin-top:6px}
+button.go{background:var(--acc);border:0;color:#04121f;font-weight:700;padding:11px 26px;border-radius:9px;cursor:pointer;font-size:14px}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+button.go.red{background:var(--err);color:#fff}
+.hint{color:var(--dim);font-size:12px}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:34px;text-align:center;color:var(--dim);transition:.15s}
+.drop.hot{border-color:var(--acc);background:#12203a;color:var(--acc)}
+table.files{width:100%;border-collapse:collapse;font-size:13px}
+table.files th,table.files td{padding:7px 10px;border-bottom:1px solid var(--bd);text-align:left}
+table.files th{color:var(--dim);font-weight:500;font-size:12px}
+table.files td.mono{font-family:var(--mono);font-size:12px}
+table.files img.th{height:38px;border-radius:4px;vertical-align:middle}
+.warnbox{background:#2b1d08;border:1px solid #6b4a10;color:#ffd9a0;border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+.okbox{background:#0d241a;border:1px solid #1f5c40;color:#a9e8c8;border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+#pick{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:20}
+#pick .box{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:16px;width:min(640px,92vw);max-height:80vh;overflow:auto}
+#pick h3{margin:0 0 10px}
+#pick li{cursor:pointer;padding:7px 9px;border-radius:7px;font-family:var(--mono);font-size:12px;list-style:none}
+#pick li:hover{background:var(--panel2);color:var(--acc)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#232c3f;border:1px solid var(--bd);border-radius:9px;padding:10px 18px;display:none;z-index:30}
+</style>
+</head>
+<body>
+<header>
+  <h1>Disc<span>Image</span>Studio <small style="font-weight:400;color:var(--dim)">Linux 控制台</small></h1>
+  <span class="badge">引擎 <b id="ver">…</b></span>
+  <span class="badge" id="workdir" title="工作目录">…</span>
+  <span class="badge" id="tools">…</span>
+  <span id="busy">● 引擎忙碌</span>
+  <span style="margin-left:auto" class="badge"><a href="/api/catalog" target="_blank" style="color:var(--dim)">catalog</a></span>
+</header>
+<main>
+  <nav id="tabs"></nav>
+  <section id="view"></section>
+  <aside>
+    <h2>任务队列</h2>
+    <div id="jobs"><div class="hint" style="padding:8px 4px">尚无任务。配置左侧参数后点击「开始」。</div></div>
+  </aside>
+</main>
+<div id="pick"><div class="box"><h3>选择工作区文件</h3><ul id="picklist"></ul><div class="actions"><button class="mini" onclick="closePick()">关闭</button></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fileUp" multiple style="display:none">
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let CAT=null, STATE=null, TAB='m:cd-da', CURCMD=null, pickCb=null, pollTimer=null;
+
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' → '+r.status);return r.json();}
+async function jpost(u,body){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||d.error||d.title||('HTTP '+r.status));return d;}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200);}
+
+async function boot(){
+  const norm=o=>Array.isArray(o)?o.map(norm):(o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k.charAt(0).toLowerCase()+k.slice(1),norm(v)])):o);
+  CAT=norm(await jget('/api/catalog')); STATE=await jget('/api/state');
+  $('#ver').textContent=STATE.version; $('#workdir').textContent=STATE.work;
+  $('#tools').innerHTML=Object.entries(STATE.tools).map(([k,v])=>
+    `<span class="t ${v?'yes':'no'}">${esc(k)}</span>`).join('');
+  renderTabs(); renderView(); poll();
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(poll,600);
+  setInterval(async()=>{STATE=await jget('/api/state');$('#busy').style.display=STATE.busy?'inline':'none';if(TAB==='burn')renderView();},4000);
+}
+
+function renderTabs(){
+  let h='';
+  for(const m of CAT.modules)h+=`<button data-t="m:${m.id}" class="${TAB==='m:'+m.id?'on':''}">${esc(m.displayName||m.id)}</button>`;
+  h+=`<button data-t="burn" class="${TAB==='burn'?'on':''}">刻录</button>`;
+  h+=`<button data-t="files" class="${TAB==='files'?'on':''}">文件</button>`;
+  $('#tabs').innerHTML=h;
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;renderTabs();renderView();};
+}
+
+function findCmd(name){for(const m of CAT.modules)for(const c of m.commands)if(c.name===name)return c;return null;}
+
+function renderView(){
+  const v=$('#view');
+  if(TAB==='burn'){v.innerHTML=burnView();wireBurn();return;}
+  if(TAB==='files'){filesView(v);return;}
+  const mod=CAT.modules.find(m=>m.id===TAB.slice(2));
+  if(!mod){v.innerHTML='<p class="hint">未知模块</p>';return;}
+  if(!CURCMD||!mod.commands.some(c=>c.name===CURCMD))CURCMD=mod.commands[0].name;
+  v.innerHTML=`<h3 class="mod">${esc(mod.displayName||mod.id)}</h3>
+    <p class="mdesc">${esc(mod.description||'')}</p>
+    <div class="cmdtabs">${mod.commands.map(c=>`<button data-c="${c.name}" class="${c.name===CURCMD?'on':''}">${esc(c.displayName||c.name)}</button>`).join('')}</div>
+    <div id="cmdbox"></div>`;
+  v.querySelectorAll('.cmdtabs button').forEach(b=>b.onclick=()=>{CURCMD=b.dataset.c;renderView();});
+  renderForm(findCmd(CURCMD));
+}
+
+function fieldHtml(o){
+  const id='o_'+o.name, req=o.required?'<span class="req">*</span>':'';
+  const ph=o.defaultValue?`占位默认 ${esc(o.defaultValue)}`:'';
+  const unit=o.unit?` (${esc(o.unit)})`:'';
+  if(o.valueType==='InputFile')
+    return `<label class="f" for="${id}">${esc(o.displayName||o.name)} ${req}
+      <div class="fieldrow"><input type="text" id="${id}" data-opt="${o.name}" data-kind="file" placeholder="${ph}">
+      <button class="mini" data-up="${id}">上传</button><button class="mini" data-pick="${id}">选</button></div></label>`;
+  if(o.valueType==='OutputFile')
+    return `<label class="f" for="${id}">${esc(o.displayName||o.name)} ${req}
+      <input type="text" id="${id}" data-opt="${o.name}" data-kind="file" placeholder="留空自动输出到 output/"></label>`;
+  if(o.valueType==='InputFolder')
+    return `<label class="f" for="${id}">${esc(o.displayName||o.name)} ${req}
+      <input type="text" id="${id}" data-opt="${o.name}" data-kind="file" placeholder="${ph}"></label>`;
+  if(o.valueType==='Choice')
+    return `<label class="f" for="${id}">${esc(o.displayName||o.name)} ${req}
+      <select id="${id}" data-opt="${o.name}">${o.choices.map(c=>`<option ${c===o.defaultValue?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`;
+  if(o.valueType==='Boolean')
+    return `<label class="f" for="${id}">${esc(o.displayName||o.name)} ${req}
+      <select id="${id}" data-opt="${o.name}" data-kind="bool">
+      <option value="">默认 ${esc(o.defaultValue||'')}</option><option value="true">true</option><option value="false">false</option></select></label>`;
+  const num=o.valueType==='Integer'||o.valueType==='Decimal';
+  return `<label class="f" for="${id}">${esc(o.displayName||o.name)}${unit} ${req}
+    <input type="${num?'text':'text'}" id="${id}" data-opt="${o.name}" placeholder="${ph}"></label>`;
+}
+
+function renderForm(cmd){
+  const box=$('#cmdbox');
+  box.innerHTML=`<p class="hint" style="margin:0 0 12px">${esc(cmd.description||'')}</p>
+    <form class="opts" id="cmdForm" autocomplete="off">
+    ${cmd.options.map(fieldHtml).join('')}
+    <div class="actions"><button class="go" type="submit">开始 ${esc(cmd.name)}</button>
+    <span class="hint">带 * 为必填；路径可留空（输出自动生成）</span></div></form>`;
+  box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>uploadTo(b.dataset.up,cmd));
+  box.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>openPick(b.dataset.pick));
+  $('#cmdForm').onsubmit=async e=>{
+    e.preventDefault();
+    const options={};
+    $('#cmdForm').querySelectorAll('[data-opt]').forEach(el=>{
+      let v=el.value.trim();
+      if(el.dataset.kind==='bool'&&v==='')return;
+      if(v!=='')options[el.dataset.opt]=v;
+    });
+    try{await jpost('/api/jobs',{command:cmd.name,options});toast('已加入队列：'+cmd.name);poll();}
+    catch(err){toast('✗ '+err.message);}
+  };
+}
+
+function uploadTo(inputId,cmd){
+  const fi=$('#fileUp');fi.value='';
+  fi.onchange=async()=>{
+    if(!fi.files.length)return;
+    const fd=new FormData();for(const f of fi.files)fd.append('f',f);
+    try{
+      const r=await fetch('/api/upload?dir=',{method:'POST',body:fd});const d=await r.json();
+      if(d.saved&&d.saved.length){
+        const el=document.getElementById(inputId);
+        if(el)el.value=d.saved[0].name;
+        toast('已上传 '+d.saved.map(s=>s.name).join(', '));
+      }
+    }catch(e){toast('上传失败: '+e.message);}
+  };
+  fi.click();
+}
+
+function openPick(targetId){
+  pickCb=v=>{const el=document.getElementById(targetId);if(el)el.value=v;closePick();};
+  jget('/api/files').then(d=>{
+    $('#picklist').innerHTML=d.inputs.map(f=>`<li data-n="${esc(f.name)}">${esc(f.name)} <span class="hint">${fmtSize(f.size)}</span></li>`).join('')||'<li class="hint">（工作区还没有文件，可先上传）</li>';
+    $('#picklist').onclick=e=>{const li=e.target.closest('li[data-n]');if(li&&pickCb)pickCb(li.dataset.n);};
+    $('#pick').style.display='flex';
+  }).catch(e=>toast(e.message));
+}
+function closePick(){$('#pick').style.display='none';pickCb=null;}
+
+function burnView(){
+  const kinds={audio:'音频 CD（.wav+.cue）', 'data-cd':'数据 CD（.iso）', dvd:'DVD（.iso）', bd:'蓝光 BD-R（.iso）'};
+  return `<h3 class="mod">光盘刻录</h3>
+   <div class="${STATE.tools['disc-burn']?'okbox':'warnbox'}">${STATE.tools['disc-burn']
+     ?'✔ 找到 disc-burn：'+esc(STATE.tools['disc-burn'])
+     :'⚠ 未找到 disc-burn 辅助工具，刻录不可用（生成不受影响）。'}</div>
+   ${STATE.devices.length===0?'<div class="warnbox">未检测到光驱（/dev/sr*）。插上 USB 刻录机后本页面会自动刷新。</div>':'<div class="okbox">检测到光驱：'+STATE.devices.map(esc).join(', ')+'</div>'}
+   <form class="opts" id="burnForm" autocomplete="off">
+    <label class="f">刻录类型 *<select id="bk">${Object.entries(kinds).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label class="f">输入文件 *<div class="fieldrow"><input type="text" id="bi" placeholder="input/track.wav 或从文件页选"><button class="mini" type="button" id="bpick">选</button><button class="mini" type="button" id="bup">上传</button></div></label>
+    <label class="f">设备<select id="bd">${STATE.devices.map(d=>`<option>${esc(d)}</option>`).join('')}<option value="">自动探测</option></select></label>
+    <label class="f">倍速<input type="text" id="bs" placeholder="如 8（留空默认低速）"></label>
+    <label class="f">模拟（干跑）<select id="bSim"><option value="true" selected>✔ 仅模拟，不写盘（安全）</option><option value="false">真实写入！</option></select></label>
+    <div class="actions"><button class="go" type="submit" id="bgo">开始刻录</button><span class="hint" id="bhint">默认干跑，先验证流程再真写。</span></div>
+   </form>`;
+}
+function wireBurn(){
+  $('#bSim').onchange=()=>{$('#bgo').classList.toggle('red',$('#bSim').value==='false');
+    $('#bhint').textContent=$('#bSim').value==='false'?'⚠ 真实写入！盘片将被消耗':'默认干跑，先验证流程再真写。';};
+  $('#bpick').onclick=()=>openPick('bi');
+  $('#bup').onclick=()=>{const fi=$('#fileUp');fi.value='';fi.onchange=async()=>{if(!fi.files.length)return;
+    const fd=new FormData();for(const f of fi.files)fd.append('f',f);
+    const d=await(await fetch('/api/upload?dir=',{method:'POST',body:fd})).json();
+    if(d.saved?.length){$('#bi').value=d.saved[0].name;toast('已上传');} };fi.click();};
+  $('#burnForm').onsubmit=async e=>{
+    e.preventDefault();
+    if($('#bSim').value==='false'&&!confirm('确认向光盘真实写入？此操作消耗盘片且不可撤销。'))return;
+    try{await jpost('/api/burn',{kind:$('#bk').value,input:$('#bi').value.trim(),device:$('#bd').value,speed:$('#bs').value.trim(),simulate:$('#bSim').value==='true'});toast('刻录任务已启动');poll();}
+    catch(err){toast('✗ '+err.message);}
+  };
+}
+
+function fmtSize(n){if(n==null)return'';if(n>1e9)return (n/1e9).toFixed(2)+' GB';if(n>1e6)return (n/1e6).toFixed(1)+' MB';if(n>1e3)return (n/1e3).toFixed(1)+' KB';return n+' B';}
+
+async function filesView(v){
+  const d=await jget('/api/files');
+  const row=f=>`<tr><td class="mono">${esc(f.name)}</td><td>${fmtSize(f.size)}</td><td class="mono">${esc(f.mtime.slice(0,19))}</td>
+   <td>${/\.(png|jpe?g|gif)$/i.test(f.name)?`<img class="th" src="${f.url}">`:''}
+   ${/\.wav$/i.test(f.name)?`<audio controls preload="none" src="${f.url}" style="height:28px"></audio>`:''}
+   <a href="${f.url}" download>下载</a></td></tr>`;
+  v.innerHTML=`<h3 class="mod">工作区文件</h3>
+   <div class="drop" id="drop">拖拽 图片 / .wav / .cue / .iso 到此处上传，或 <button class="mini" id="dup">选择文件</button></div>
+   <h2 style="font-size:14px;margin:20px 0 6px;color:var(--dim)">输入 input/（${d.inputs.length}）</h2>
+   <table class="files"><tr><th>名称</th><th>大小</th><th>修改时间</th><th>预览</th></tr>${d.inputs.map(row).join('')||'<tr><td colspan=4 class="hint">空</td></tr>'}</table>
+   <h2 style="font-size:14px;margin:20px 0 6px;color:var(--dim)">输出 output/（${d.outputs.length}）</h2>
+   <table class="files"><tr><th>名称</th><th>大小</th><th>修改时间</th><th>预览</th></tr>${d.outputs.map(row).join('')||'<tr><td colspan=4 class="hint">空</td></tr>'}</table>`;
+  const drop=$('#drop');
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('hot');};
+  drop.ondragleave=()=>drop.classList.remove('hot');
+  drop.ondrop=async e=>{e.preventDefault();drop.classList.remove('hot');await uploadFiles(e.dataTransfer.files);};
+  $('#dup').onclick=()=>{const fi=$('#fileUp');fi.value='';fi.onchange=()=>uploadFiles(fi.files);fi.click();};
+}
+async function uploadFiles(files){
+  if(!files.length)return;
+  const fd=new FormData();for(const f of files)fd.append('f',f);
+  toast('上传中…');
+  try{await fetch('/api/upload?dir=',{method:'POST',body:fd});toast('上传完成');if(TAB==='files')renderView();}
+  catch(e){toast('上传失败: '+e.message);}
+}
+
+let lastHash='';
+async function poll(){
+  let list;try{list=await jget('/api/jobs');}catch(e){return;}
+  const box=$('#jobs');
+  const hash=JSON.stringify(list.map(j=>[j.id,j.status,j.fraction,(j.log||[]).length]));
+  if(hash===lastHash)return; lastHash=hash;
+  if(!list.length){box.innerHTML='<div class="hint" style="padding:8px 4px">尚无任务。配置左侧参数后点击「开始」。</div>';return;}
+  box.innerHTML=list.map(j=>{
+    const ind=j.status==='running';
+    const pct=j.fraction!=null?Math.round(j.fraction*100):null;
+    return `<details class="job" data-id="${j.id}" open>
+      <summary><span class="nm">${esc(j.command)}</span><span class="st ${j.status}">${stZh(j.status)}</span></summary>
+      <div class="bar ${ind&&pct==null?'indet':''}"><i style="width:${pct??(j.status==='done'?100:0)}%"></i></div>
+      <div class="jbody">
+        ${j.error?`<div style="color:var(--err);font-size:12px">✗ ${esc(j.error)}</div>`:''}
+        ${j.summary?`<div style="font-size:12px">${esc(j.summary)}</div>`:''}
+        <div class="jout">${outHtml(j)}</div>
+        ${ind?`<div class="jbtns"><button class="mini" data-cancel="${j.id}">取消任务</button></div>`:''}
+        <pre class="log">${esc((j.log||[]).slice(-80).join('\n'))}</pre>
+      </div></details>`;
+  }).join('');
+  box.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{try{await jpost('/api/jobs/'+b.dataset.cancel+'/cancel');}catch(e){toast(e.message);}});
+}
+function stZh(s){return {running:'运行中',done:'完成',failed:'失败',cancelled:'已取消',queued:'排队'}[s]||s;}
+function outHtml(j){
+  if(!j.outputPath)return '';
+  const u=j.outputPath;
+  if(/\.(png|jpe?g|gif)$/i.test(u))return `<img loading="lazy" src="${u}"> <a href="${u}" download>下载图片</a>`;
+  if(/\.wav$/i.test(u))return `<audio controls preload="none" src="${u}"></audio> <a href="${u}" download>下载 WAV</a>`;
+  return `<a href="${u}" download>${esc(u.split('/').pop())}（下载）</a>`;
+}
+boot().catch(e=>{$('#view').innerHTML='<div class="warnbox">后端连接失败：'+esc(e.message)+'</div>';});
+</script>
+</body>
+</html>

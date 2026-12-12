@@ -45,7 +45,7 @@ jobs:
         run: |
           VERSION=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:p' Directory.Build.props | head -1)
           dpkg-deb -I "dist/disc-image-studio_${VERSION}-1_amd64.deb"
-          dpkg-deb -c "dist/disc-image-studio_${VERSION}-1_amd64.deb" | grep -E 'bin/(disc-image-studio|disc-burn)$'
+          dpkg-deb -c "dist/disc-image-studio_${VERSION}-1_amd64.deb" | grep -E 'bin/(disc-image-studio|disc-image-studio-web|disc-burn)$'
       - uses: actions/upload-artifact@v4
         with:
           name: linux-packages-${{ matrix.rid }}

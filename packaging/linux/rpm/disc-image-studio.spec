@@ -36,6 +36,7 @@ install -d %{buildroot}%{_bindir} %{buildroot}%{_mandir}/man1 \
          %{buildroot}%{_datadir}/zsh/site-functions \
          %{buildroot}%{_docdir}/%{name}
 cp -a bin/disc-image-studio bin/disc-burn %{buildroot}%{_bindir}/
+[ -f bin/disc-image-studio-web ] && cp -a bin/disc-image-studio-web %{buildroot}%{_bindir}/
 cp -a share/man/man1/disc-image-studio.1.gz %{buildroot}%{_mandir}/man1/
 cp -a share/bash-completion/completions/disc-image-studio \
       %{buildroot}%{_datadir}/bash-completion/completions/
@@ -45,6 +46,7 @@ cp -a share/doc/disc-image-studio/* %{buildroot}%{_docdir}/%{name}/
 
 %files
 %{_bindir}/disc-image-studio
+%{_bindir}/disc-image-studio-web
 %{_bindir}/disc-burn
 %{_mandir}/man1/disc-image-studio.1*
 %{_datadir}/bash-completion/completions/disc-image-studio

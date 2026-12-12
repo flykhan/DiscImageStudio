@@ -5,7 +5,7 @@
 #
 # Produces in dist/:
 #   DiscImageStudio-CLI-<ver>-<rid>.tar.gz      upstream-parity flat tarball
-#   disc-image-studio-linux-<ver>-<rid>.tar.gz  FHS tarball (+ install.sh)
+#   disc-image-studio-linux-<ver>-<rid>.tar.gz  FHS tarball (+ install.sh, + web UI)
 #   disc-image-studio_<ver>-1_<debarch>.deb     via mkdeb.py (no dpkg needed)
 #   sha256sums.txt
 # The man page and shell completions are generated from `disc-image-studio describe`.
@@ -51,6 +51,12 @@ for rid in "${ARCHES[@]}"; do
         -p:IncludeNativeLibrariesForSelfExtract=true \
         -p:VersionPrefix="$VERSION" \
         -o "$DIST/publish/$rid" -v quiet
+    dotnet publish src/DiscImageStudio.Web/DiscImageStudio.Web.csproj \
+        -c Release -r "$rid" --self-contained true \
+        -p:PublishSingleFile=true \
+        -p:IncludeNativeLibrariesForSelfExtract=true \
+        -p:VersionPrefix="$VERSION" \
+        -o "$DIST/publish-web/$rid" -v quiet
 done
 
 # host-runnable binary for describe/man/completion generation
@@ -100,6 +106,8 @@ for rid in "${ARCHES[@]}"; do
              "$FHS/usr/share/zsh/site-functions" \
              "$FHS/usr/share/doc/disc-image-studio"
     install -m 0755 "$BIN" "$FHS/usr/bin/disc-image-studio"
+    WEB_BIN="$DIST/publish-web/$rid/disc-image-studio-web"
+    [[ -f $WEB_BIN ]] && install -m 0755 "$WEB_BIN" "$FHS/usr/bin/disc-image-studio-web"
     install -m 0755 "$HERE/disc-burn" "$FHS/usr/bin/disc-burn"
     install -m 0644 "$DIST/disc-image-studio.1.gz" "$FHS/usr/share/man/man1/disc-image-studio.1.gz"
     install -m 0644 "$DIST/disc-image-studio.bash" "$FHS/usr/share/bash-completion/completions/disc-image-studio"
@@ -130,6 +138,7 @@ Windows; this package adapts the experimental Linux CLI for FHS installs." \
     # smoke test the freshly built binary (skip foreign-arch binaries)
     if "$BIN" version >/dev/null 2>&1; then
         "$BIN" help cd-generate >/dev/null
+        "$WEB_BIN" --help >/dev/null && echo "web smoke OK ($rid)"
         python3 tests/test_cli_package.py "$BIN" >/dev/null && echo "smoke OK ($rid)"
     else
         echo "smoke skipped for $rid (not executable on $(uname -m))"

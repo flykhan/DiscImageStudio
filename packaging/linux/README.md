@@ -8,7 +8,7 @@ wraps it into conventional Linux artifacts.
 
 | Artifact | Contents |
 | --- | --- |
-| `disc-image-studio-linux-<ver>-<rid>.tar.gz` | FHS tree (`usr/bin/disc-image-studio`, `usr/bin/disc-burn`, gzipped man page, bash/zsh completions, docs) + `install.sh` |
+| `disc-image-studio-linux-<ver>-<rid>.tar.gz` | FHS tree (`usr/bin/disc-image-studio`, `usr/bin/disc-image-studio-web`, `usr/bin/disc-burn`, gzipped man page, bash/zsh completions, docs) + `install.sh` |
 | `disc-image-studio_<ver>-1_<arch>.deb` | same payload as a Debian package (`Recommends: wodim, cdrdao, growisofs`) |
 | `DiscImageStudio-CLI-<ver>-<rid>.tar.gz` | upstream-parity flat tarball, for drop-in replacement |
 | `rpm/disc-image-studio.spec` | RPM spec (built by CI in a Fedora container) |
@@ -33,6 +33,20 @@ sudo ./install.sh                      # -> /usr/local
 sudo dpkg -i disc-image-studio_1.8.0-1_amd64.deb    # or the .deb
 ./install.sh --uninstall               # removes exactly what it installed
 ```
+
+## Web UI
+
+```bash
+disc-image-studio-web serve            # opens http://127.0.0.1:5178/
+disc-image-studio-web serve --port 8080 --work ~/scratch --no-browser
+```
+
+A localhost-only browser console over the same engine: upload a PNG, tune the
+CD/DVD/Blu-ray geometry options in catalog-driven forms, watch the warp
+preview, queue jobs with live logs (cancel any time), browse the workspace,
+and burn through `disc-burn` (simulate is ON by default; real writes need an
+extra confirmation). The server never binds beyond 127.0.0.1; all generated
+files stay inside `--work`.
 
 ## Burning
 
